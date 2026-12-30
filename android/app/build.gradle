@@ -38,7 +38,7 @@ android {
 
     defaultConfig {
         applicationId = "com.kkkalm.compass"
-        minSdk = 24
+        minSdk = 21
         targetSdk = 34
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
