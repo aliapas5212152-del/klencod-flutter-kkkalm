@@ -1,4 +1,97 @@
 import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+
+void main() {
+  runApp(const MaterialApp(home: WebDetectorApp(), debugShowCheckedModeBanner: false));
+}
+
+class WebDetectorApp extends StatefulWidget {
+  const WebDetectorApp({super.key});
+
+  @override
+  State<WebDetectorApp> createState() => _WebDetectorAppState();
+}
+
+class _WebDetectorAppState extends State<WebDetectorApp> {
+  late final WebViewController _controller;
+
+  final String htmlContent = '''
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<style>
+  body { background: #121212; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 15px; }
+  video { width: 100%; border-radius: 12px; border: 2px solid #4caf50; }
+  #msg { display: none; margin-top: 15px; padding: 15px; background: #1b5e20; border-radius: 10px; font-size: 20px; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h3 id="status">جاري تشغيل الذكاء الاصطناعي والكاميرا...</h3>
+  <video id="vid" autoplay playsinline muted></video>
+  <div id="msg">اللهم صلِّ على محمد وعلى آل محمد</div>
+  <script>
+    const vid = document.getElementById('vid');
+    const status = document.getElementById('status');
+    const msg = document.getElementById('msg');
+    let lastTime = 0;
+
+    function speak() {
+      if (Date.now() - lastTime > 6000) {
+        lastTime = Date.now();
+        msg.style.display = 'block';
+        setTimeout(() => msg.style.display = 'none', 4000);
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance("اللهم صلي على محمد وعلى آل محمد");
+        u.lang = 'ar-SA';
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    async function start() {
+      const model = await cocoSsd.load();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      vid.srcObject = stream;
+      vid.onloadeddata = () => {
+        status.innerText = "الراصد يعمل الآن...";
+        setInterval(async () => {
+          const preds = await model.detect(vid);
+          if (preds.some(p => p.class === 'person' && p.score > 0.6)) speak();
+        }, 500);
+      };
+    }
+    start();
+  </script>
+</body>
+</html>
+''';
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..loadHtmlString(htmlContent, baseUrl: 'https://localhost');
+
+    if (_controller.platform is AndroidWebViewController) {
+      (_controller.platform as AndroidWebViewController)
+          .setOnPlatformPermissionRequest((request) => request.grant());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(child: WebViewWidget(controller: _controller)),
+    );
+  }
+}
+import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_object_detection/google_mlkit_object_detection.dart';
 import 'package:flutter_tts/flutter_tts.dart';
